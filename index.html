@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ModaPro | Sistema de E-commerce</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8f9fa; color: #1a1a1a; overflow-x: hidden; }
+        
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.3s ease; }
+        
+        .sidebar-profile { transform: translateX(-100%); transition: transform 0.4s ease; z-index: 150; width: 280px; background: white; height: 100vh; position: fixed; left: 0; top: 0; }
+        .sidebar-profile.active { transform: translateX(0); }
+
+        .tracking-dot { width: 12px; height: 12px; background: #e5e7eb; border-radius: 50%; position: relative; z-index: 2; }
+        .tracking-dot.active { background: #4f46e5; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.2); }
+        .tracking-line { height: 2px; flex: 1; background: #e5e7eb; margin: 0 -2px; }
+        .tracking-line.active { background: #4f46e5; }
+
+        #chatWindow { display: none; position: fixed; bottom: 20px; right: 20px; width: 350px; height: 450px; background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); flex-direction: column; z-index: 200; overflow: hidden; border: 1px solid #eee; }
+        .msg-loja { background: #f3f4f6; align-self: flex-start; border-radius: 15px 15px 15px 0; }
+        .msg-user { background: #4f46e5; color: white; align-self: flex-end; border-radius: 15px 15px 0 15px; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <header class="bg-white border-b border-gray-100 sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar('profile')" class="text-xl p-2 hover:bg-gray-50 rounded-lg transition"><i class="fas fa-bars"></i></button>
+                <h1 class="text-2xl font-black italic tracking-tighter" onclick="showSection('store')">MODA<span class="text-indigo-600">PRO</span></h1>
+            </div>
+            <div id="headerAuthArea" class="flex items-center gap-4"></div>
+        </div>
+    </header>
+
+    <aside id="sidebarProfile" class="sidebar-profile shadow-2xl p-6">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="font-bold text-gray-400 uppercase text-xs tracking-widest">Menu da Conta</h2>
+            <button onclick="toggleSidebar('profile')">&times;</button>
+        </div>
+        <nav class="space-y-1">
+            <button onclick="showSection('store')" class="w-full flex items-center gap-3 p-3 hover:bg-gray-50 rounded-xl transition font-medium"><i class="fas fa-home w-5"></i> Loja</button>
+            <button class="w-full flex items-center gap-3 p-3 hover:bg-gray-50 rounded-xl transition font-medium"><i class="fas fa-user w-5"></i> Meu Perfil</button>
+            <button onclick="showSection('orders')" class="w-full flex items-center gap-3 p-3 hover:bg-gray-50 rounded-xl transition font-medium"><i class="fas fa-box w-5"></i> Meus Pedidos</button>
+            <button class="w-full flex items-center gap-3 p-3 hover:bg-gray-50 rounded-xl transition font-medium"><i class="fas fa-cog w-5"></i> Configurações</button>
+            <hr class="my-4 border-gray-100">
+            <button onclick="logout()" class="w-full flex items-center gap-3 p-3 text-red-500 hover:bg-red-50 rounded-xl transition font-bold"><i class="fas fa-sign-out-alt w-5"></i> Sair</button>
+        </nav>
+    </aside>
+
+    <main id="storeSection" class="container mx-auto px-6 py-10">
+        <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8"></div>
+    </main>
+
+    <main id="cartSection" class="container mx-auto px-6 py-10 hidden">
+        <div id="cartLayout" class="grid grid-cols-1 lg:grid-cols-3 gap-10"></div>
+    </main>
+
+    <main id="ordersSection" class="container mx-auto px-6 py-10 hidden">
+        <h2 class="text-3xl font-black mb-10">Meus Pedidos</h2>
+        <div id="ordersList" class="space-y-6">
+            <div class="bg-white p-8 rounded-[32px] shadow-sm border border-gray-50">
+                <div class="flex justify-between items-center mb-8">
+                    <div>
+                        <p class="text-xs font-bold text-gray-400 uppercase">Pedido #98213</p>
+                        <h3 class="font-bold text-lg">Tênis Nike Dunk Low Cacao</h3>
+                    </div>
+                    <button onclick="toggleChat()" class="bg-indigo-50 text-indigo-600 px-4 py-2 rounded-xl font-bold text-sm">Ajuda / Suporte</button>
+                </div>
+                
+                <div class="mb-4 text-xs font-bold text-gray-400 flex justify-between px-2 uppercase">
+                    <span>Confirmado</span><span>Em trânsito</span><span>Entregue</span>
+                </div>
+                <div class="flex items-center px-2 mb-8">
+                    <div class="tracking-dot active"></div>
+                    <div class="tracking-line active"></div>
+                    <div class="tracking-dot active"></div>
+                    <div class="tracking-line"></div>
+                    <div class="tracking-dot"></div>
+                </div>
+                <p class="text-sm text-gray-500"><i class="fas fa-truck-moving mr-2"></i> Status: <strong>Seu produto saiu para entrega.</strong></p>
+            </div>
+        </div>
+    </main>
+
+    <div id="chatWindow">
+        <div class="bg-indigo-600 p-4 text-white flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center font-bold">M</div>
+                <span class="font-bold">Suporte ModaPro</span>
+            </div>
+            <button onclick="toggleChat()">&times;</button>
+        </div>
+        <div id="chatContent" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3 text-sm">
+            <div class="msg-loja p-3 max-w-[80%]">Olá! Como podemos ajudar com seu pedido hoje?</div>
+        </div>
+        <div class="p-4 border-t flex gap-2">
+            <input type="text" id="chatInput" placeholder="Mensagem..." class="flex-1 bg-gray-100 rounded-full px-4 text-sm outline-none">
+            <button onclick="sendMsg()" class="w-10 h-10 bg-indigo-600 text-white rounded-full"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <div id="authModal" class="modal-overlay">
+        <div class="bg-white p-10 rounded-[32px] w-full max-w-sm text-center">
+            <h2 class="text-2xl font-black mb-8">Acesse sua conta</h2>
+            <button onclick="login()" class="w-full flex items-center justify-center gap-3 p-4 border rounded-2xl mb-3 font-bold hover:bg-gray-50 transition"><i class="fab fa-google text-red-500"></i> Google</button>
+            <button onclick="login()" class="w-full flex items-center justify-center gap-3 p-4 border rounded-2xl mb-3 font-bold hover:bg-gray-50 transition"><i class="fab fa-apple"></i> Apple</button>
+            <button onclick="closeModal('authModal')" class="text-gray-400 text-xs font-bold uppercase mt-4">Pular</button>
+        </div>
+    </div>
+
+    <div id="detailModal" class="modal-overlay">
+        <div class="bg-white w-full max-w-6xl h-[90vh] rounded-[32px] overflow-hidden relative flex flex-col lg:flex-row">
+            <button onclick="closeModal('detailModal')" class="absolute top-6 right-8 text-2xl z-50">&times;</button>
+            <div class="lg:w-1/2 p-10 flex items-center justify-center"><img id="detailImg" class="max-h-full object-contain"></div>
+            <div class="lg:w-1/2 p-10 lg:p-20 border-l flex flex-col justify-center">
+                <h2 id="detailName" class="text-4xl font-black leading-tight"></h2>
+                <p id="detailPrice" class="text-2xl font-light text-gray-400 mt-2 mb-8"></p>
+                <div class="mb-10">
+                    <p class="text-xs font-black uppercase mb-4">Escolha o Tamanho</p>
+                    <div id="detailSizes" class="flex flex-wrap gap-2"></div>
+                </div>
+                <button id="addBtnDetail" class="w-full bg-black text-white py-5 rounded-2xl font-bold text-lg hover:bg-indigo-600 transition">ADICIONAR À SACOLA</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let products = [{ id: 1, name: "Nike Dunk Low Cacao", price: 1699.99, img: "https://images.unsplash.com/photo-1600185365483-26d7a4cc7519", sizes: "38, 40, 42" }];
+        let cart = JSON.parse(localStorage.getItem('cart_v6')) || [];
+        let user = JSON.parse(localStorage.getItem('user_v6')) || null;
+        let selectedSize = null;
+
+        // AUTH
+        function login() { 
+            user = { name: "Marcos Silva", initial: "M" }; 
+            localStorage.setItem('user_v6', JSON.stringify(user));
+            updateAuthUI();
+            closeModal('authModal');
+        }
+        function logout() { user = null; localStorage.removeItem('user_v6'); updateAuthUI(); showSection('store'); toggleSidebar('profile'); }
+        function updateAuthUI() {
+            const area = document.getElementById('headerAuthArea');
+            if(user) {
+                area.innerHTML = `
+                    <div onclick="toggleSidebar('profile')" class="w-10 h-10 bg-indigo-600 text-white rounded-full flex items-center justify-center font-bold cursor-pointer">${user.initial}</div>
+                    <button onclick="showSection('cart')" class="p-2 relative"><i class="fas fa-shopping-bag"></i><span id="cartCount" class="absolute -top-1 -right-1 bg-black text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">0</span></button>
+                `;
+            } else {
+                area.innerHTML = `<button onclick="openModal('authModal')" class="text-sm font-bold bg-black text-white px-6 py-2 rounded-full">Entrar</button>`;
+            }
+            updateCartCount();
+        }
+
+        // NAVIGATION
+        function toggleSidebar(id) { document.getElementById('sidebarProfile').classList.toggle('active'); }
+        function showSection(sec) {
+            ['store', 'cart', 'orders'].forEach(s => document.getElementById(s+'Section').classList.add('hidden'));
+            document.getElementById(sec+'Section').classList.remove('hidden');
+            if(sec === 'cart') renderCart();
+            if(id === 'profile') toggleSidebar();
+        }
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        // LOJA
+        function renderProducts() {
+            document.getElementById('productGrid').innerHTML = products.map(p => `
+                <div class="cursor-pointer group" onclick="openDetails(${p.id})">
+                    <div class="aspect-square bg-gray-100 rounded-3xl p-8 mb-4 flex items-center justify-center overflow-hidden">
+                        <img src="${p.img}" class="group-hover:scale-110 transition duration-500">
+                    </div>
+                    <h3 class="font-bold">${p.name}</h3>
+                    <p class="text-gray-400 font-bold">R$ ${p.price.toFixed(2)}</p>
+                </div>
+            `).join('');
+        }
+
+        function openDetails(id) {
+            const p = products.find(x => x.id === id);
+            selectedSize = null;
+            document.getElementById('detailImg').src = p.img;
+            document.getElementById('detailName').innerText = p.name;
+            document.getElementById('detailPrice').innerText = `R$ ${p.price.toFixed(2)}`;
+            document.getElementById('detailSizes').innerHTML = p.sizes.split(',').map(s => `<button onclick="selectSize(this, '${s.trim()}')" class="size-btn border w-12 h-12 rounded-xl font-bold hover:border-black transition">${s.trim()}</button>`).join('');
+            document.getElementById('addBtnDetail').onclick = () => {
+                if(!user) return openModal('authModal');
+                if(!selectedSize) return alert("Selecione o tamanho!");
+                cart.push({...p, size: selectedSize});
+                localStorage.setItem('cart_v6', JSON.stringify(cart));
+                updateCartCount();
+                closeModal('detailModal');
+            };
+            openModal('detailModal');
+        }
+
+        function selectSize(btn, s) { 
+            document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('bg-black', 'text-white'));
+            btn.classList.add('bg-black', 'text-white');
+            selectedSize = s;
+        }
+
+        // CART & CHAT
+        function updateCartCount() { if(document.getElementById('cartCount')) document.getElementById('cartCount').innerText = cart.length; }
+        function renderCart() {
+            const layout = document.getElementById('cartLayout');
+            let total = cart.reduce((acc, i) => acc + i.price, 0);
+            layout.innerHTML = cart.length === 0 ? `<div class="col-span-full py-20 text-center font-bold text-gray-400">Sacola Vazia</div>` : `
+                <div class="lg:col-span-2 space-y-4">${cart.map((i, idx) => `<div class="bg-white p-6 rounded-3xl flex items-center gap-6 border border-gray-100"><img src="${i.img}" class="w-20 h-20 object-contain"><div class="flex-1 font-bold">${i.name}<p class="text-xs text-gray-400">TAM: ${i.size}</p></div><button onclick="cart.splice(${idx},1); localStorage.setItem('cart_v6', JSON.stringify(cart)); renderCart(); updateCartCount();" class="text-red-400"><i class="fas fa-trash"></i></button></div>`).join('')}</div>
+                <div class="bg-black text-white p-10 rounded-[32px] h-fit">
+                    <h3 class="text-xl font-bold mb-6 italic">Total</h3>
+                    <p class="text-3xl font-black mb-10">R$ ${total.toFixed(2)}</p>
+                    <button onclick="cart=[]; localStorage.setItem('cart_v6','[]'); updateCartCount(); showSection('orders');" class="w-full bg-white text-black py-4 rounded-xl font-bold">PAGAR AGORA</button>
+                </div>`;
+        }
+
+        function toggleChat() { const c = document.getElementById('chatWindow'); c.style.display = c.style.display === 'flex' ? 'none' : 'flex'; }
+        function sendMsg() {
+            const input = document.getElementById('chatInput');
+            if(!input.value) return;
+            document.getElementById('chatContent').innerHTML += `<div class="msg-user p-3 max-w-[80%]">${input.value}</div>`;
+            input.value = "";
+            setTimeout(() => { document.getElementById('chatContent').innerHTML += `<div class="msg-loja p-3 max-w-[80%]">Entendido! Vamos verificar isso para você imediatamente.</div>`; }, 1000);
+        }
+
+        updateAuthUI();
+        renderProducts();
+    </script>
+</body>
+</html>
